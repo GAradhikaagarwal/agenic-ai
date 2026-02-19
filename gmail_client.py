@@ -4,7 +4,7 @@ Gmail Client Setup for LangChain Agent
 import os
 import json
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Sequence
 
 from dotenv import load_dotenv
 from google.auth.exceptions import RefreshError
@@ -26,6 +26,7 @@ class GmailClient:
         credentials_path: str = "credentials.json",
         token_path: str = "token.json",
         client_secret_path: str = "client_secret.json",
+        scopes: Optional[Sequence[str]] = None,
     ):
         load_dotenv()
         self.credentials_path = Path(credentials_path)
@@ -36,6 +37,7 @@ class GmailClient:
         self.client_secret_path = Path(client_secret_path)
         if not self.client_secret_path.is_absolute():
             self.client_secret_path = self.base_dir / self.client_secret_path
+        self.scopes = list(scopes) if scopes else list(SCOPES)
         self.user_id = "me"
         self.service = self._build_service()
     
@@ -78,7 +80,7 @@ class GmailClient:
         if not self.token_path.exists():
             return None
         try:
-            return Credentials.from_authorized_user_file(str(self.token_path), SCOPES)
+            return Credentials.from_authorized_user_file(str(self.token_path), self.scopes)
         except (ValueError, json.JSONDecodeError):
             return None
 
@@ -98,7 +100,7 @@ class GmailClient:
             client_id=gmail_creds.get('client_id'),
             client_secret=gmail_creds.get('client_secret'),
             token_uri='https://oauth2.googleapis.com/token',
-            scopes=SCOPES,
+            scopes=self.scopes,
         )
 
     def _gmail_creds_from_env(self) -> dict:
@@ -144,7 +146,7 @@ class GmailClient:
                 "redirect_uris": ["http://localhost"],
             }
         }
-        return InstalledAppFlow.from_client_config(client_config, SCOPES)
+        return InstalledAppFlow.from_client_config(client_config, self.scopes)
 
     def _get_oauth_credentials(self, gmail_creds: dict) -> Credentials:
         """Resolve Gmail OAuth credentials from cache, legacy refresh token, or browser flow."""
@@ -170,7 +172,7 @@ class GmailClient:
 
         client_secret_file = self._find_client_secret_file()
         if client_secret_file:
-            flow = InstalledAppFlow.from_client_secrets_file(str(client_secret_file), SCOPES)
+            flow = InstalledAppFlow.from_client_secrets_file(str(client_secret_file), self.scopes)
         else:
             flow = self._oauth_flow_from_env(gmail_creds)
             if not flow:
@@ -276,3 +278,47 @@ class GmailClient:
             emails.append(email_data)
         
         return emails
+
+    def send_email(
+        self,
+        to: str,
+        subject: str,
+        body_text: str,
+        *,
+        body_html: Optional[str] = None,
+        cc: Optional[str] = None,
+        bcc: Optional[str] = None,
+        from_email: Optional[str] = None,
+    ) -> Dict:
+        """
+        Send an email via Gmail API.
+
+        Note: this requires OAuth scopes that allow sending, e.g.
+        https://www.googleapis.com/auth/gmail.send
+        """
+        import base64
+        from email.message import EmailMessage
+
+        msg = EmailMessage()
+        msg["To"] = to
+        msg["Subject"] = subject
+        if from_email:
+            msg["From"] = from_email
+        if cc:
+            msg["Cc"] = cc
+        if bcc:
+            msg["Bcc"] = bcc
+
+        if body_html:
+            msg.set_content(body_text or "")
+            msg.add_alternative(body_html, subtype="html")
+        else:
+            msg.set_content(body_text or "")
+
+        raw = base64.urlsafe_b64encode(msg.as_bytes()).decode("utf-8")
+        return (
+            self.service.users()
+            .messages()
+            .send(userId=self.user_id, body={"raw": raw})
+            .execute()
+        )

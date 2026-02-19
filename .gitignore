@@ -43,6 +43,10 @@ token.json
 .env
 .env.local
 
+# Runtime logs
+logs/*.jsonl
+logs/*.log
+
 # OS
 .DS_Store
 Thumbs.db

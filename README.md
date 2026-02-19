@@ -160,3 +160,34 @@ Contributions welcome! Please open an issue or submit a PR.
 ## 📄 License
 
 MIT License
+
+---
+
+# Multi-Agent Web Research → Email (New)
+
+This repo now also includes a small multi-agent orchestrator that:
+1) searches/scrapes the web for a query, and
+2) emails the collected info to a specified recipient (formatted), and
+3) logs all agent-to-agent messages to a JSONL file you can view in a simple UI.
+
+## Run (dry-run by default)
+
+```bash
+python main.py --to you@example.com --query "your topic" --max-results 5
+```
+
+## Actually send email
+
+```bash
+python main.py --to you@example.com --query "your topic" --send
+```
+
+When using `--send`, the script will trigger a Google OAuth flow if needed and store a separate token in `token_send.json`.
+
+## View conversation UI
+
+```bash
+python ui/server.py
+```
+
+Then open `http://127.0.0.1:8000` and (optionally) paste the `conversation_id` printed by `main.py` to filter.
