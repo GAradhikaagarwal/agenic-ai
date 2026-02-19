@@ -1,0 +1,28 @@
+# LangChain Gmail Summarizer Dependencies
+
+# Core LangChain
+langchain>=0.1.0
+langchain-core>=0.1.0
+langchain-community>=0.0.10
+
+# LLM Providers
+langchain-openai>=0.0.2
+langchain-groq>=0.1.0
+
+# Gmail API
+google-api-python-client>=2.100.0
+google-auth-httplib2>=0.1.0
+google-auth-oauthlib>=0.8.0
+
+# MCP (Model Context Protocol)
+mcp>=1.0.0
+
+# Utilities
+python-dotenv>=1.0.0
+email-parser>=0.5.9
+
+# For async operations
+aiohttp>=3.9.0
+
+# For date handling
+python-dateutil>=2.8.0
