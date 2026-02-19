@@ -28,18 +28,19 @@ class OrchestratorAgent(BaseAgent):
 
         if message.sender == "user" and message.kind == "request":
             query = str(message.payload.get("query", "") or "").strip()
+            urls = message.payload.get("urls") or []
             to = str(message.payload.get("to", "") or "").strip()
             max_results = _safe_int(message.payload.get("max_results"), 5)
             dry_run = bool(message.payload.get("dry_run", True))
 
-            if not query or not to:
+            if (not query and not urls) or not to:
                 return [
                     AgentMessage.new(
                         conversation_id=message.conversation_id,
                         sender=self.name,
                         recipient="user",
                         kind="response",
-                        text="Usage: provide payload {'query': '...', 'to': 'user@example.com'}",
+                        text="Usage: provide payload {'query': '...', 'to': 'user@example.com'} (or 'urls': [...])",
                         payload={"ok": False},
                     )
                 ]
@@ -54,8 +55,8 @@ class OrchestratorAgent(BaseAgent):
                     sender=self.name,
                     recipient="web_research",
                     kind="request",
-                    text=f"Research: {query}",
-                    payload={"query": query, "max_results": max_results},
+                    text=f"Research: {query}" if query else "Research: provided URLs",
+                    payload={"query": query, "urls": urls, "max_results": max_results},
                 )
             ]
 
@@ -86,4 +87,3 @@ class OrchestratorAgent(BaseAgent):
             ]
 
         return []
-

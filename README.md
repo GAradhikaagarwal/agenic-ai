@@ -191,3 +191,9 @@ python ui/server.py
 ```
 
 Then open `http://127.0.0.1:8000` and (optionally) paste the `conversation_id` printed by `main.py` to filter.
+
+## Run tests
+
+```bash
+python -m unittest discover -v
+```
